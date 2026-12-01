@@ -264,14 +264,14 @@ assert ia_lock_magnet("plain#base+wall.IA", "magnetic+flex,openlock+topless") an
     and not ia_lock_magnet("plain#base+wall.A", "openlock,magnetic+flex")
 
 
-def dragonlock_snap(option):
-    """Devon 2026-12-01: snap magnetic is openlock-only; no dragonlock+snap combos."""
+def non_openlock_snap(option):
+    """Devon 2026-12-01: snap magnetic is openlock-only, so snap with any other lock (dragonlock, infinitylock) is never a gap."""
     toks = [t.strip() for t in option.split(",")]
-    return "magnetic+snap" in toks and any(t.split("+")[0] == "dragonlock" for t in toks)
+    return "magnetic+snap" in toks and any(t.split("+")[0] in ("dragonlock", "infinitylock") for t in toks)
 
 
-assert dragonlock_snap("dragonlock, magnetic+snap") and dragonlock_snap("magnetic+snap,dragonlock") \
-    and not dragonlock_snap("openlock,magnetic+snap") and not dragonlock_snap("dragonlock,magnetic+flex")
+assert non_openlock_snap("dragonlock, magnetic+snap") and non_openlock_snap("magnetic+snap,infinitylock") \
+    and not non_openlock_snap("openlock,magnetic+snap") and not non_openlock_snap("dragonlock,magnetic+flex")
 
 
 def prior_status(path):
@@ -338,6 +338,10 @@ assert wall_locks_single("p#base+s2w+wall_locks+square+corner.2x2", "openlock") 
     and not wall_locks_single("p#base+s2w+square+corner.2x2", "openlock")
 
 
+def deliberate_skip(variant, option):
+    return ia_lock_magnet(variant, option) or non_openlock_snap(option) or wall_locks_single(variant, option)
+
+
 def variant_key(variant):
     """Token set per dot segment: `base+s2w+square+corner.2x2` and `base+square+s2w+corner.2x2` are one variant."""
     return tuple(frozenset(seg.split("+")) for seg in variant.split("."))
@@ -345,7 +349,7 @@ def variant_key(variant):
 
 def merge_aliases(records):
     """pm 2026-12-01: compare variants by token set. Each alias group takes the spelling that ships the most options."""
-    n = collections.Counter((f, v) for f, _c, v, _o in records)
+    n = collections.Counter((f, v) for f, v, _o in {(f, v, o) for f, _c, v, o in records})
     best = {}
     for (f, v), k in sorted(n.items()):
         key = (f, variant_key(v))
@@ -403,9 +407,7 @@ def main():
         peg_opts -= fam_opts | type_opts
         for option in sorted(fam_opts | type_opts | peg_opts | {CANONICAL[1]}):
             for variant in sorted(variants):
-                if option in have[(family, variant)]:
-                    continue
-                if ia_lock_magnet(variant, option) or dragonlock_snap(option) or wall_locks_single(variant, option):
+                if option in have[(family, variant)] or deliberate_skip(variant, option):
                     continue
                 if option in fam_opts:
                     gap_class = "family"
