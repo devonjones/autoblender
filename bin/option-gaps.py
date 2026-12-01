@@ -253,6 +253,27 @@ def write_tsv(path, header, rows):
         raise
 
 
+def ia_lock_magnet(variant, option):
+    """Devon 2026-12-01: IA is 1 inch and fits one connector, never two, so IA has no lock+magnet combos by design."""
+    toks = option.split(",")
+    return (variant.rsplit(".", 1)[-1] == "IA" and any(t.startswith("magnetic") for t in toks)
+            and any(t.split("+")[0] in ("openlock", "dragonlock", "infinitylock") for t in toks))
+
+
+assert ia_lock_magnet("plain#base+wall.IA", "magnetic+flex,openlock+topless") and not ia_lock_magnet("plain#base+wall.IA", "magnetic+flex") \
+    and not ia_lock_magnet("plain#base+wall.A", "openlock,magnetic+flex")
+
+
+def dragonlock_snap(option):
+    """Devon 2026-12-01: snap magnetic is openlock-only; no dragonlock+snap combos."""
+    toks = [t.strip() for t in option.split(",")]
+    return "magnetic+snap" in toks and any(t.split("+")[0] == "dragonlock" for t in toks)
+
+
+assert dragonlock_snap("dragonlock, magnetic+snap") and dragonlock_snap("magnetic+snap,dragonlock") \
+    and not dragonlock_snap("openlock,magnetic+snap") and not dragonlock_snap("dragonlock,magnetic+flex")
+
+
 def prior_status(path):
     """Statuses the user has marked, keyed by identity, so a regeneration keeps
     them.  Without this every re-run would silently discard the accept/reject
@@ -303,8 +324,45 @@ def drop_surveyed(rows, seeded):
     return [r for r in seeded if tuple(r[:4]) not in have]
 
 
+def wall_locks_single(variant, option):
+    """Devon 2026-12-01: side locks (wall_locks) are lock-only and magnets never go on the side, so a wall_locks variant
+    exists only as a lock+magnet combo (all-lock wall side, magnets on the floor sides). Lock-only/magnet-only wall_locks are not gaps."""
+    toks = [t.strip() for t in option.split(",")]
+    lock = any(t.split("+")[0] in ("openlock", "dragonlock", "infinitylock") for t in toks)
+    magnet = any(t.startswith("magnetic") for t in toks)
+    return "wall_locks" in variant.split(".")[0].split("+") and not (lock and magnet)
+
+
+assert wall_locks_single("p#base+s2w+wall_locks+square+corner.2x2", "openlock") and wall_locks_single("p#base+square+s2w+corner+wall_locks.2x2", "magnetic+flex") \
+    and not wall_locks_single("p#base+square+s2w+corner+wall_locks.2x2", "openlock+unsupported,magnetic+snap") \
+    and not wall_locks_single("p#base+s2w+square+corner.2x2", "openlock")
+
+
+def variant_key(variant):
+    """Token set per dot segment: `base+s2w+square+corner.2x2` and `base+square+s2w+corner.2x2` are one variant."""
+    return tuple(frozenset(seg.split("+")) for seg in variant.split("."))
+
+
+def merge_aliases(records):
+    """pm 2026-12-01: compare variants by token set. Each alias group takes the spelling that ships the most options."""
+    n = collections.Counter((f, v) for f, _c, v, _o in records)
+    best = {}
+    for (f, v), k in sorted(n.items()):
+        key = (f, variant_key(v))
+        if key not in best or k > n[(f, best[key])]:
+            best[key] = v
+    return [(f, c, best[(f, variant_key(v))], o) for f, c, v, o in records]
+
+
+assert merge_aliases([("s2w", (), "p#base+s2w+square+corner.2x2", "openlock"), ("s2w", (), "p#base+s2w+square+corner.2x2", "dragonlock"),
+                      ("s2w", (), "p#base+square+s2w+corner.2x2", "openlock+unsupported"), ("s2w", (), "p#base+square+s2w+corner.4x2", "openlock")]) \
+    == [("s2w", (), "p#base+s2w+square+corner.2x2", "openlock"), ("s2w", (), "p#base+s2w+square+corner.2x2", "dragonlock"),
+        ("s2w", (), "p#base+s2w+square+corner.2x2", "openlock+unsupported"), ("s2w", (), "p#base+square+s2w+corner.4x2", "openlock")]
+
+
 def main():
     records, unparsed, _vocab, chains = scan_release()
+    records = merge_aliases(records)
     kept = prior_status(OUT)
     seeded = prior_seeded(OUT)
     cores = index_cores()
@@ -346,6 +404,8 @@ def main():
         for option in sorted(fam_opts | type_opts | peg_opts | {CANONICAL[1]}):
             for variant in sorted(variants):
                 if option in have[(family, variant)]:
+                    continue
+                if ia_lock_magnet(variant, option) or dragonlock_snap(option) or wall_locks_single(variant, option):
                     continue
                 if option in fam_opts:
                     gap_class = "family"
