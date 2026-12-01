@@ -88,7 +88,7 @@ on the host and shell *out* to `bin/ab`; `make-core.py`, `make-ports.py`,
 
 | tool | what it does |
 |---|---|
-| `option-gaps.py` | Survey the release tree → the queue. Preserves `status`. Canonicalizes connection strings. Skips `blueprint/` (temple prep). Merges variant spellings that differ only in token order (`base+s2w+square+corner` = `base+square+s2w+corner`). Never queues: IA lock+magnet (IA fits one connector), dragonlock+snap (snap is openlock-only), lock-only or magnet-only `wall_locks` (side locks exist only beside floor-side magnets). Devon, 2026-12-01. |
+| `option-gaps.py` | Survey the release tree → the queue. Preserves `status`. Canonicalizes connection strings. Skips `blueprint/` (temple prep). Merges variant spellings that differ only in token order (`base+s2w+square+corner` = `base+square+s2w+corner`). Never queues: IA lock+magnet (IA fits one connector), snap with dragonlock or infinitylock (snap is openlock-only), lock-only or magnet-only `wall_locks` (side locks exist only beside floor-side magnets). Devon, 2026-12-01. |
 | `build-cores.py <texture> <family-path>` | Assemble every missing core for a family from shipped openforge tiles. Refreshes the queue afterwards. |
 | `make-core.py` | One core: openforge tile + lockless base → join → remesh → decimate → **manifold repair**. `--flip` turns the tile end-for-end for a `+reverse` variant; `--demo` self-checks the flip maths. |
 | `make-ports.py` | Probe ports (**fill** + **overhang**) and cut the green ones. `--probe-only` to just report. |
