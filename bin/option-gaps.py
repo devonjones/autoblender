@@ -360,6 +360,14 @@ assert wall_locks_twin("p#base+s2w+wall_locks+square+corner.2x2", {"p#base+squar
     == "p#base+square+s2w+corner.2x2" and wall_locks_twin("p#base+s2w+wall_locks+square+corner.3x3", {"p#base+s2w+square+corner.2x2"}) is None
 
 
+def wall_locks_unpaired(variant, variants, ships):
+    """True for a wall_locks variant whose plain twin is missing or doesn't ship the option (`ships(twin)` is False)."""
+    if "wall_locks" not in variant_key(variant)[0]:
+        return False
+    twin = wall_locks_twin(variant, variants)
+    return twin is None or not ships(twin)
+
+
 def merge_aliases(records):
     """pm 2026-12-01: compare variants by token set. Each alias group takes the spelling that ships the most options."""
     n = collections.Counter((f, v) for f, v, _o in {(f, v, o) for f, _c, v, o in records})
@@ -420,12 +428,9 @@ def main():
         peg_opts -= fam_opts | type_opts
         for option in sorted(fam_opts | type_opts | peg_opts | {CANONICAL[1]}):
             for variant in sorted(variants):
-                if option in have[(family, variant)] or deliberate_skip(variant, option):
+                if (option in have[(family, variant)] or deliberate_skip(variant, option)
+                        or wall_locks_unpaired(variant, variants, lambda v: option in have[(family, v)])):
                     continue
-                if "wall_locks" in variant_key(variant)[0]:
-                    twin = wall_locks_twin(variant, variants)
-                    if twin is None or option not in have[(family, twin)]:
-                        continue
                 if option in fam_opts:
                     gap_class = "family"
                     n_missing = sum(1 for v in variants if option not in have[(family, v)])
