@@ -347,6 +347,19 @@ def variant_key(variant):
     return tuple(frozenset(seg.split("+")) for seg in variant.split("."))
 
 
+def wall_locks_twin(variant, variants):
+    """Devon 2026-12-01: plain s2w has the same clips/magnets on every side; wall_locks has clips only on the wall side(s) (often
+    assembled permanently). Both are deliberate, so the only wall_locks gap is the pair rule: the plain twin (same size, no
+    wall_locks token) ships the option and the wall_locks variant doesn't. The other direction is already a family gap."""
+    k = variant_key(variant)
+    want = (k[0] - {"wall_locks"},) + k[1:]
+    return next((v for v in sorted(variants) if variant_key(v) == want), None)
+
+
+assert wall_locks_twin("p#base+s2w+wall_locks+square+corner.2x2", {"p#base+square+s2w+corner.2x2", "p#base+s2w+square+corner.4x2"}) \
+    == "p#base+square+s2w+corner.2x2" and wall_locks_twin("p#base+s2w+wall_locks+square+corner.3x3", {"p#base+s2w+square+corner.2x2"}) is None
+
+
 def merge_aliases(records):
     """pm 2026-12-01: compare variants by token set. Each alias group takes the spelling that ships the most options."""
     n = collections.Counter((f, v) for f, v, _o in {(f, v, o) for f, _c, v, o in records})
@@ -409,6 +422,10 @@ def main():
             for variant in sorted(variants):
                 if option in have[(family, variant)] or deliberate_skip(variant, option):
                     continue
+                if "wall_locks" in variant_key(variant)[0]:
+                    twin = wall_locks_twin(variant, variants)
+                    if twin is None or option not in have[(family, twin)]:
+                        continue
                 if option in fam_opts:
                     gap_class = "family"
                     n_missing = sum(1 for v in variants if option not in have[(family, v)])
