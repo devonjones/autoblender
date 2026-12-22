@@ -15,6 +15,7 @@ exec docker run --rm -i \
     -v "$PWD:/work" \
     -v /home:/home \
     -v /mnt:/mnt \
+    -v /data:/data \
     -w /work \
     "$IMAGE" \
     "$@"
