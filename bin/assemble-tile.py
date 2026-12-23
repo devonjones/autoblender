@@ -6,11 +6,12 @@ Run from a directory holding base.stl, floor.stl and wall.stl:
 
     AB_ENTRYPOINT=python bin/ab /path/to/bin/assemble-tile.py out.png [--samples 256]
 
-Tile space: base footprint (0,0)-(50.8,50.8), base top at z=6. The floor
-(authored 50.8 x 38.1 at y 12.7..50.8, z 0) leaves a 12.7mm strip at y<12.7
-for the wall (authored centred on the origin, z from 6). --wall/--floor/--base
-are the placements, not deltas. --spin (default 180) turns the assembly so the
-wall stands at the back. See docs/wall-on-tile-render.md.
+Tile space: base footprint (0,0)-(50.8,50.8), base top at z=6. s2w floors carry
+their half-width row at the file's +y edge, so the floor (authored 50.8 x 38.1 at
+y 12.7..50.8, z 0) moves to y 0..38.1 and leaves a 12.7mm strip at y>38.1 for
+the wall (authored centred on the origin, z from 6). --wall/--floor/--base are the
+placements, not deltas. With the wall along +y it already stands at the back, so
+--spin defaults to 0. See docs/wall-on-tile-render.md.
 """
 import argparse, math, os, sys
 import bpy
@@ -20,15 +21,15 @@ from autoblender.ops import import_stl
 
 p = argparse.ArgumentParser()
 p.add_argument("out")
-p.add_argument("--wall", default="25.4,6.35,0")
-p.add_argument("--floor", default="0,0,6.0")
+p.add_argument("--wall", default="25.4,44.45,0")
+p.add_argument("--floor", default="0,-12.7,6.0")
 p.add_argument("--base", default="0,0,0")
 p.add_argument("--parts", default="base,floor,wall", help="which of base,floor,wall to load, e.g. base,floor for a floor-only shot")
 p.add_argument("--add", action="append", default=[], metavar="NAME:X,Y,Z[,ROTZ]",
                help="extra drybrushed part NAME.stl, turned ROTZ degrees about its origin then moved; repeatable")
 p.add_argument("--wood", default="", help="comma list of part names to paint as wood (e.g. a door), not stone")
 p.add_argument("--metal", default="", help="comma list of part names to paint as silvery iron (bands, handles)")
-p.add_argument("--spin", type=float, default=180.0, help="turn the assembly about the tile centre; 180 puts the wall at the back")
+p.add_argument("--spin", type=float, default=0.0, help="turn the assembly about the tile centre; 0 keeps the +y wall at the back")
 p.add_argument("--yaw", type=float, default=28.0)
 p.add_argument("--pitch", type=float, default=24.0)
 p.add_argument("--top", action="store_true", help="orthographic straight-down view")
@@ -219,7 +220,7 @@ def stone(name, brush=True, wood=False):
     return m
 
 
-# --spin about the tile centre; the default 180 puts the wall (tile y<12.7) at the back
+# --spin about the tile centre; the default 0 keeps the wall (tile y>38.1) at the back
 spin = (Matrix.Translation((25.4, 25.4, 0)) @ Matrix.Rotation(math.radians(a.spin), 4, "Z")
         @ Matrix.Translation((-25.4, -25.4, 0)))
 parts = {}
