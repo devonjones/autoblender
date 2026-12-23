@@ -50,8 +50,7 @@ trimesh/manifold3d slices:
   sits on the frame next to the floor.
 - **The short side of the floor faces the wall.** The floor's half-depth row of flagstones
   is at its file's +y edge (y=50.8 as authored, 38.1 once placed), so it runs right along the
-  wall. Check with `--top`. The old placement (floor at y 12.7, wall at y 6.35) put the half
-  row on the far side from the wall.
+  wall. Check with `--top`.
 - The wall stands along +y, which is already the back as the camera sees it, so `--spin`
   defaults to 0.
 - **Joining is optional.** `--join out.stl` merges all three in one manifold3d union:
@@ -134,7 +133,7 @@ uploads them to R2 as `guides/guide.<key>.webp`.
 | card | parts | output |
 |---|---|---|
 | wall | the three parts above | `shots/wall-on-tile-drybrush-640.webp` |
-| floor | `dungeon_stone%block#floor.2x2.openforge.stl` (md5 `e1d767845e1862fff3a8dc04e86133c6`) as `floor.stl` and the base above, with `--parts base,floor` | `shots/floor-on-base-drybrush-640.webp` |
+| floor | `dungeon_stone%block#floor.2x2.openforge.stl` (md5 `e1d767845e1862fff3a8dc04e86133c6`) as `floor.stl` and the base above, with `--parts base,floor --floor 0,0,6 --spin 180` | `shots/floor-on-base-drybrush-640.webp` |
 | corner | see below | `shots/corner-on-tile-drybrush-640.webp` |
 | door | see below | `shots/door-on-tile-drybrush-640.webp` |
 
@@ -144,7 +143,7 @@ right wings and `col+L` column as `base`/`floor`/`left`/`right`/`col.stl`. `--sp
 puts the corner at the back left, so the default camera and lights look into it:
 
 ```
---parts base,floor --add left:31.62,-8.81,0 --add right:-23.84,31.61,0,270 \
+--parts base,floor --floor 0,0,6 --add left:31.62,-8.81,0 --add right:-23.84,31.61,0,270 \
     --add col:-8.45,6.55,0 --spin 270
 ```
 

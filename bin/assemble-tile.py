@@ -220,7 +220,6 @@ def stone(name, brush=True, wood=False):
     return m
 
 
-# --spin about the tile centre; the default 0 keeps the wall (tile y>38.1) at the back
 spin = (Matrix.Translation((25.4, 25.4, 0)) @ Matrix.Rotation(math.radians(a.spin), 4, "Z")
         @ Matrix.Translation((-25.4, -25.4, 0)))
 parts = {}
