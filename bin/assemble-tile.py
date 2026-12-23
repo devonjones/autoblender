@@ -29,6 +29,7 @@ p.add_argument("--add", action="append", default=[], metavar="NAME:X,Y,Z[,ROTZ]"
                help="extra drybrushed part NAME.stl, turned ROTZ degrees about its origin then moved; repeatable")
 p.add_argument("--wood", default="", help="comma list of part names to paint as wood (e.g. a door), not stone")
 p.add_argument("--metal", default="", help="comma list of part names to paint as silvery iron (bands, handles)")
+p.add_argument("--iron", default="", help="comma list of part names to paint as blackened iron (drain bars, grates)")
 p.add_argument("--spin", type=float, default=0.0, help="turn the assembly about the tile centre; 0 keeps the +y wall at the back")
 p.add_argument("--yaw", type=float, default=28.0)
 p.add_argument("--pitch", type=float, default=24.0)
@@ -73,12 +74,12 @@ for spec in a.add:
     if not name or name in [n for n, *_ in placed]:
         p.error(f"--add needs a new part name: {spec!r} clashes or has none")
     placed.append((name, place(f"--add {name}", off), True))
-wood, metal_parts = ({n for n in s.split(",") if n} for s in (a.wood, a.metal))
+wood, metal_parts, iron = ({n for n in s.split(",") if n} for s in (a.wood, a.metal, a.iron))
 names = {n for n, *_ in placed}
-if (wood | metal_parts) - names:
-    p.error(f"--wood/--metal name parts that aren't loaded: {sorted((wood | metal_parts) - names)}")
-if wood & metal_parts:
-    p.error(f"a part can't be both --wood and --metal: {sorted(wood & metal_parts)}")
+if (wood | metal_parts | iron) - names:
+    p.error(f"--wood/--metal/--iron name parts that aren't loaded: {sorted((wood | metal_parts | iron) - names)}")
+if (wood & metal_parts) or (wood & iron) or (metal_parts & iron):
+    p.error("a part can take only one of --wood, --metal, --iron")
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -154,8 +155,8 @@ def _drybrush(nt, colour, hi):
     return mix.outputs["Result"]
 
 
-def metal(name):
-    """Silvery iron: metallic, slightly rough, darkened in its recesses by AO."""
+def metal(name, black=False):
+    """Silvery iron (black=True: blackened iron): metallic, darkened in its recesses by AO."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -163,11 +164,12 @@ def metal(name):
     ao = S._new(nt, "ShaderNodeAmbientOcclusion")
     ao.inputs["Distance"].default_value = a.grout_mm
     ao.only_local = True
-    cav = S._ramp(nt, [(a.grout_lo, (0.10, 0.10, 0.11)), (a.grout_hi, (0.78, 0.78, 0.80))])
+    lo, hi = ((0.010, 0.010, 0.010), (0.05, 0.05, 0.055)) if black else ((0.10, 0.10, 0.11), (0.78, 0.78, 0.80))
+    cav = S._ramp(nt, [(a.grout_lo, lo), (a.grout_hi, hi)])
     nt.links.new(ao.outputs["AO"], S._in(cav, "Fac", "Factor"))
     nt.links.new(cav.outputs["Color"], b.inputs["Base Color"])
     S._set(b, "Metallic", 1.0)
-    S._set(b, "Roughness", 0.38)
+    S._set(b, "Roughness", 0.55 if black else 0.38)
     return m
 
 
@@ -224,7 +226,8 @@ spin = (Matrix.Translation((25.4, 25.4, 0)) @ Matrix.Rotation(math.radians(a.spi
         @ Matrix.Translation((-25.4, -25.4, 0)))
 parts = {}
 for name, (x, y, z, rotz), brush in placed:
-    mat = metal(name) if name in metal_parts else stone(name, brush=brush, wood=name in wood)
+    mat = (metal(name, black=name in iron) if name in metal_parts | iron
+           else stone(name, brush=brush, wood=name in wood))
     o = import_stl(f"{name}.stl")
     o.name = name
     o.matrix_world = (spin @ Matrix.Translation((x, y, z))
