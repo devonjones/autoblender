@@ -17,8 +17,12 @@ It returned these three parts:
 | role  | file | md5 |
 |---|---|---|
 | wall  | `dungeon_stone#wall.A.openforge.stl` | `0ddb1b2020f193f27de372857d2b7803` |
-| floor | `dungeon_stone%block#floor+s2w+wall.2x2.openforge.stl` | `00354077087ede614c97ed2c51d8d798` |
+| floor | `dungeon_stone%block#floor+s2w+wall.2x2.openforge.stl` | `edd097f8faefd57a3a49ff0dd636b017` |
 | base  | `plain#base+square.2x2.openlock+topless,magnetic+flex.stl` | `08e057025fc32aa754c49798095e03ad` |
+
+The floor was `00354077087ede614c97ed2c51d8d798` when this was first rendered on 2026-09-26.
+That file was flipped on 2026-10-25 (half row moved to +y) and re-released as the md5 above,
+and the placement below is for the flipped file.
 
 Download each one from `https://objects.openforge.tools/models/<md5[:6]>/<md5>.stl` and save
 them as `wall.stl`, `floor.stl` and `base.stl`. The script reads those names from the
@@ -30,22 +34,25 @@ with `--add`.
 
 ## Placement
 
-No fitting is needed. All three STLs are authored in the same tile space, on a shared 6mm
-base plane. Measured with trimesh/manifold3d slices:
+No fitting is needed, only fixed moves. The three STLs share a 6mm base plane. Since the
+s2w floors were flipped on 2026-10-25, the floor's half-width row is at its file's +y edge,
+so the wall goes in a strip along +y and the floor moves down to meet it. Measured with
+trimesh/manifold3d slices:
 
 | part | authored bounds (mm) | what it is | placement |
 |---|---|---|---|
 | base  | x 0–50.8, y 0–50.8, z 0–6.01 | Open frame ("topless"): about 1250 of 2580 mm² solid in cross-section, hollow in the middle | as-is |
-| floor | x 0–50.8, y 12.7–50.8, z 0–5.54 | Solid slab, 1.5" deep. The ½" strip at y<12.7 is left open for the wall | z **+6.0**, onto the frame |
-| wall  | x ±25.5, y ±6.5, z 5.98–50.78 | "A" length (2"), centred on the origin, bottom already at base height | x **+25.4**, y **+6.35**, into the strip |
+| floor | x 0–50.8, y 12.7–50.8, z 0–5.54 | Solid slab, 1.5" deep, half-width row at y=50.8 | y **−12.7**, z **+6.0**: onto the frame at y 0–38.1, leaving the ½" strip at y>38.1 for the wall |
+| wall  | x ±25.5, y ±6.5, z 5.98–50.78 | "A" length (2"), centred on the origin, bottom already at base height | x **+25.4**, y **+44.45**, into the strip |
 
 - **There's no socket.** The wall's `connection|openforge` means it's the openforge variant:
   the bottom 6mm is cut off so it stands on a 6mm base. It doesn't seat into anything; it
   sits on the frame next to the floor.
 - **The short side of the floor faces the wall.** The floor's half-depth row of flagstones
-  is along y=12.7, so it runs right along the wall. Check with `--top`.
-- The assembly is rotated 180° (the `--spin` default) about the tile centre so the wall
-  stands at the back, away from the camera.
+  is at its file's +y edge (y=50.8 as authored, 38.1 once placed), so it runs right along the
+  wall. Check with `--top`.
+- The wall stands along +y, which is already the back as the camera sees it, so `--spin`
+  defaults to 0.
 - **Joining is optional.** `--join out.stl` merges all three in one manifold3d union:
   42,491 mm³ against 42,508 mm³ for the separate parts, so only about 17 mm³ overlaps at the
   seams. The result is 387k triangles. Rendering keeps them as separate objects, which
@@ -89,7 +96,7 @@ The defaults are the settings you approved (v05 in the session):
 | `--top` | off | orthographic view straight down |
 | `--wall` / `--floor` / `--base` | see placement | x,y,z position of each part |
 | `--parts` | base,floor,wall | which parts to load; `base,floor` for a floor-only shot |
-| `--spin` | 180 | degrees to turn the assembly about the tile centre; turn the model, not `--yaw`, since the lights don't follow the camera |
+| `--spin` | 0 | degrees to turn the assembly about the tile centre; turn the model, not `--yaw`, since the lights don't follow the camera |
 | `--wood` | none | comma list of part names (e.g. `door`) painted as stained wood: grain bands and a tan drybrush highlight instead of stone |
 | `--metal` | none | comma list of part names painted as silvery iron (bands, handles) |
 | `--add` | none | `NAME:x,y,z[,rotz]`, repeatable: load `NAME.stl` drybrushed, turned about its own origin, then moved |
@@ -126,7 +133,7 @@ uploads them to R2 as `guides/guide.<key>.webp`.
 | card | parts | output |
 |---|---|---|
 | wall | the three parts above | `shots/wall-on-tile-drybrush-640.webp` |
-| floor | `dungeon_stone%block#floor.2x2.openforge.stl` (md5 `e1d767845e1862fff3a8dc04e86133c6`) as `floor.stl` and the base above, with `--parts base,floor` | `shots/floor-on-base-drybrush-640.webp` |
+| floor | `dungeon_stone%block#floor.2x2.openforge.stl` (md5 `e1d767845e1862fff3a8dc04e86133c6`) as `floor.stl` and the base above, with `--parts base,floor --floor 0,0,6 --spin 180` | `shots/floor-on-base-drybrush-640.webp` |
 | corner | see below | `shots/corner-on-tile-drybrush-640.webp` |
 | door | see below | `shots/door-on-tile-drybrush-640.webp` |
 
@@ -136,7 +143,7 @@ right wings and `col+L` column as `base`/`floor`/`left`/`right`/`col.stl`. `--sp
 puts the corner at the back left, so the default camera and lights look into it:
 
 ```
---parts base,floor --add left:31.62,-8.81,0 --add right:-23.84,31.61,0,270 \
+--parts base,floor --floor 0,0,6 --add left:31.62,-8.81,0 --add right:-23.84,31.61,0,270 \
     --add col:-8.45,6.55,0 --spin 270
 ```
 
@@ -170,7 +177,7 @@ directory holding the STLs; the script path must be under `/home` or `/mnt`.
 
 ```
 mkdir -p ~/wot && cd ~/wot
-for m in 0ddb1b2020f193f27de372857d2b7803:wall 00354077087ede614c97ed2c51d8d798:floor \
+for m in 0ddb1b2020f193f27de372857d2b7803:wall edd097f8faefd57a3a49ff0dd636b017:floor \
          08e057025fc32aa754c49798095e03ad:base; do
   h=${m%%:*}; curl -sfo ${m#*:}.stl https://objects.openforge.tools/models/${h:0:6}/$h.stl
 done
