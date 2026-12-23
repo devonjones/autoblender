@@ -78,8 +78,8 @@ wood, metal_parts, iron = ({n for n in s.split(",") if n} for s in (a.wood, a.me
 names = {n for n, *_ in placed}
 if (wood | metal_parts | iron) - names:
     p.error(f"--wood/--metal/--iron name parts that aren't loaded: {sorted((wood | metal_parts | iron) - names)}")
-if (wood & metal_parts) or (wood & iron) or (metal_parts & iron):
-    p.error("a part can take only one of --wood, --metal, --iron")
+if clash := (wood & metal_parts) | (wood & iron) | (metal_parts & iron):
+    p.error(f"a part can take only one of --wood, --metal, --iron: {sorted(clash)}")
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
