@@ -11,7 +11,8 @@ their half-width row at the file's +y edge, so the floor (authored 50.8 x 38.1 a
 y 12.7..50.8, z 0) moves to y 0..38.1 and leaves a 12.7mm strip at y>38.1 for
 the wall (authored centred on the origin). --wall/--floor/--base are the
 placements, not deltas; --wall has no default (see its --help). With the wall
-along +y it already stands at the back, so --spin defaults to 0. See docs/wall-on-tile-render.md.
+along +y it already stands at the back, so --spin defaults to 0.
+See docs/wall-on-tile-render.md.
 """
 import argparse, math, os, sys
 import bpy
