@@ -9,8 +9,10 @@ Run from a directory holding base.stl, floor.stl and wall.stl:
 Tile space: base footprint (0,0)-(50.8,50.8), base top at z=6. s2w floors carry
 their half-width row at the file's +y edge, so the floor (authored 50.8 x 38.1 at
 y 12.7..50.8, z 0) moves to y 0..38.1 and leaves a 12.7mm strip at y>38.1 for
-the wall (authored centred on the origin, z from 6). --wall/--floor/--base are the
-placements, not deltas. With the wall along +y it already stands at the back, so
+the wall (authored centred on the origin). --wall/--floor/--base are the
+placements, not deltas. --wall is required when the wall is loaded: shipped wall STLs start at z 0 and need
+z 6 (the base top), but an openforge-connection wall is already cut to start at z 6
+and needs z 0, so no default is safe. With the wall along +y it already stands at the back, so
 --spin defaults to 0. See docs/wall-on-tile-render.md.
 """
 import argparse, math, os, sys
@@ -21,7 +23,8 @@ from autoblender.ops import import_stl
 
 p = argparse.ArgumentParser()
 p.add_argument("out")
-p.add_argument("--wall", default="25.4,44.45,0")
+p.add_argument("--wall", metavar="X,Y,Z[,ROTZ]",
+               help="wall placement; 25.4,44.45,6 for a wall STL that starts at z 0, 25.4,44.45,0 for an openforge-connection wall")
 p.add_argument("--floor", default="0,-12.7,6.0")
 p.add_argument("--base", default="0,0,0")
 p.add_argument("--parts", default="base,floor,wall", help="which of base,floor,wall to load, e.g. base,floor for a floor-only shot")
@@ -52,6 +55,8 @@ a = p.parse_args(sys.argv[1:])
 a.parts = [n for n in a.parts.split(",") if n]
 if not a.parts or set(a.parts) - {"base", "floor", "wall"}:
     p.error(f"--parts takes base, floor and/or wall; got {','.join(a.parts) or 'nothing'}")
+if "wall" in a.parts and a.wall is None:
+    p.error("--wall is required with the wall loaded: 25.4,44.45,6 for a wall STL that starts at z 0, 25.4,44.45,0 for an openforge-connection wall")
 if not math.isfinite(a.spin):
     p.error(f"--spin takes a finite angle; got {a.spin}")
 
