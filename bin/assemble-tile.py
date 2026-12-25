@@ -4,7 +4,7 @@
 
 Run from a directory holding base.stl, floor.stl and wall.stl:
 
-    AB_ENTRYPOINT=python bin/ab /path/to/bin/assemble-tile.py out.png [--samples 256]
+    AB_ENTRYPOINT=python bin/ab /path/to/bin/assemble-tile.py out.png --wall 25.4,44.45,6 [--samples 256]
 
 Tile space: base footprint (0,0)-(50.8,50.8), base top at z=6. s2w floors carry
 their half-width row at the file's +y edge, so the floor (authored 50.8 x 38.1 at
