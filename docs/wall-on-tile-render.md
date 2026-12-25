@@ -43,8 +43,12 @@ trimesh/manifold3d slices:
 |---|---|---|---|
 | base  | x 0–50.8, y 0–50.8, z 0–6.01 | Open frame ("topless"): about 1250 of 2580 mm² solid in cross-section, hollow in the middle | as-is |
 | floor | x 0–50.8, y 12.7–50.8, z 0–5.54 | Solid slab, 1.5" deep, half-width row at y=50.8 | y **−12.7**, z **+6.0**: onto the frame at y 0–38.1, leaving the ½" strip at y>38.1 for the wall |
-| wall  | x ±25.5, y ±6.5, z 5.98–50.78 | "A" length (2"), centred on the origin, bottom already at base height | x **+25.4**, y **+44.45**, into the strip |
+| wall  | x ±25.5, y ±6.5, z 5.98–50.78 | "A" length (2"), centred on the origin, bottom already at base height | x **+25.4**, y **+44.45**, z **0**, into the strip |
 
+- **`--wall` has no default.** Shipped wall STLs (openlock, magnetic and the rest) start at
+  z 0 and go at `--wall 25.4,44.45,6`. The openforge-connection wall above already starts
+  at base height, so it goes at `--wall 25.4,44.45,0`. A z-0 default sank the Portcullis
+  card's wall 6mm.
 - **There's no socket.** The wall's `connection|openforge` means it's the openforge variant:
   the bottom 6mm is cut off so it stands on a 6mm base. It doesn't seat into anything; it
   sits on the frame next to the floor.
@@ -94,7 +98,7 @@ The defaults are the settings you approved (v05 in the session):
 | `--db-min-z` | 7.6 | no drybrush below this world z (the floor slab's square bottom edge) |
 | `--fit` | 1.05 | framing; below 1 crops the base |
 | `--top` | off | orthographic view straight down |
-| `--wall` / `--floor` / `--base` | see placement | x,y,z position of each part |
+| `--wall` (required with the wall) / `--floor` / `--base` | see placement | x,y,z position of each part |
 | `--parts` | base,floor,wall | which parts to load; `base,floor` for a floor-only shot |
 | `--spin` | 0 | degrees to turn the assembly about the tile centre; turn the model, not `--yaw`, since the lights don't follow the camera |
 | `--wood` | none | comma list of part names (e.g. `door`) painted as stained wood: grain bands and a tan drybrush highlight instead of stone |
@@ -182,7 +186,7 @@ for m in 0ddb1b2020f193f27de372857d2b7803:wall edd097f8faefd57a3a49ff0dd636b017:
   h=${m%%:*}; curl -sfo ${m#*:}.stl https://objects.openforge.tools/models/${h:0:6}/$h.stl
 done
 AB_ENTRYPOINT=python ~/MasterworkTools/autoblender/bin/ab \
-    ~/MasterworkTools/autoblender/bin/assemble-tile.py wall-on-tile.png --samples 256
+    ~/MasterworkTools/autoblender/bin/assemble-tile.py wall-on-tile.png --wall 25.4,44.45,0 --samples 256
 ```
 
 ## Traps hit on the way
